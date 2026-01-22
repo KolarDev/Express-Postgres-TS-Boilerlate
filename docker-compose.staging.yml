@@ -1,0 +1,56 @@
+version: '3.8'
+services:
+
+  # --- Redis Service ---
+  redis:
+    image: redis:alpine
+    container_name: wacafast_redis
+    restart: always
+    # Limit memory to 128MB and clear old cache if full
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - wacafast_network
+
+  # --- Backend Service ---
+  wacafast_api_staging:
+    image: ${DOCKER_USERNAME}/wacafast-backend:latest
+    container_name: wacafast_api_staging
+    restart: always
+    ports:
+      - "${PORT}:${PORT}"
+    environment:
+      - NODE_ENV=PRODUCTION
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - JWT_ACCESS_EXPIRES_IN=${JWT_ACCESS_EXPIRES_IN}
+      - JWT_REFRESH_EXPIRES_IN=${JWT_REFRESH_EXPIRES_IN}
+      - REDIS_URL=redis://redis:6379
+      - PAYSTACK_SECRET_KEY=${PAYSTACK_SECRET_KEY}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_CALLBACK_URL=${GOOGLE_CALLBACK_URL}
+      - BREVO_HOST=${BREVO_HOST}
+      - BREVO_PORT=${BREVO_PORT}
+      - BREVO_USERNAME=${BREVO_USERNAME}
+      - BREVO_PASSWORD=${BREVO_PASSWORD}
+      - BREVO_API_KEY=${BREVO_API_KEY}
+      - EMAIL_FROM=${EMAIL_FROM}
+      - PORT=${PORT}
+      - FRONTEND_URL=${FRONTEND_URL}
+
+    # Easily see logs and limit log size
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - wacafast_network
+
+networks:
+  wacafast_network:
+    driver: bridge
+    name: wacafast_network
